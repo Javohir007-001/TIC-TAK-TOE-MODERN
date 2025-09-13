@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Modern Tic‑Tac‑Toe</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#7c3aed;--accent-2:#06b6d4;--muted:#94a3b8;--glass: rgba(255,255,255,0.04);--win: #16a34a;--lose: #ef4444;font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;}
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg),#06101a);color:#e6eef6}
+    .wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px}
+    .container{width:100%;max-width:980px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:16px;padding:24px;box-shadow:0 10px 30px rgba(2,6,23,0.6);display:grid;grid-template-columns:360px 1fr;gap:20px;align-items:start}
+    .panel{background:var(--card);border-radius:12px;padding:18px}
+    header h1{margin:0;font-size:20px;letter-spacing:0.2px}
+    header p{color:var(--muted);margin:6px 0 0;font-size:13px}
+    .controls{display:flex;flex-direction:column;gap:14px}
+    .control-row{display:flex;gap:12px;align-items:center}
+    label.select{display:flex;flex-direction:column;font-size:13px;color:var(--muted)}
+    .btn{background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.04);padding:10px 12px;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+    .btn.primary{background:linear-gradient(180deg,var(--accent), #5b21b6);border:none;color:white;box-shadow:0 6px 18px rgba(124,58,237,0.18)}
+    .btn.ghost{background:transparent;border:1px dashed rgba(255,255,255,0.04);color:var(--muted)}
+    .btn.small{padding:6px 10px;font-size:13px}
+    .scoreboard{display:flex;gap:12px;align-items:center}
+    .score{flex:1;background:var(--glass);padding:10px;border-radius:10px;text-align:center}
+    .score b{display:block;font-size:18px}
+    .board-wrap{display:grid;place-items:center}
+    .board{display:grid;grid-template-columns:repeat(3,120px);grid-template-rows:repeat(3,120px);gap:12px;padding:18px;border-radius:16px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));box-shadow: inset 0 2px 0 rgba(255,255,255,0.02);}
+    .cell{background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02));border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:46px;cursor:pointer;user-select:none;transition:transform .12s ease, background .12s ease;position:relative}
+    .cell:active{transform:scale(.98)}
+    .cell.disabled{cursor:not-allowed;opacity:.85}
+    .cell .mark{font-weight:800;filter:drop-shadow(0 6px 18px rgba(0,0,0,0.6))}
+    .cell.x .mark{color:var(--accent)}
+    .cell.o .mark{color:var(--accent-2)}
+    .info{padding:12px;border-radius:10px;background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));color:var(--muted)}
+    footer.controls{display:flex;gap:8px;justify-content:space-between;align-items:center}
+    @media (max-width:880px){.container{grid-template-columns:1fr;}.board{grid-template-columns:repeat(3,minmax(60px,1fr));grid-auto-rows:minmax(60px,1fr)}.container{padding:20px}}
+  </style>
+</head>
+<body>
+<div class="wrap"><div class="container"><div class="panel"><header><h1>Modern Tic‑Tac‑Toe</h1><p>Tic Tak Toe</p></header><div class="controls" style="margin-top:16px"><div class="control-row"><div style="flex:1"><label class="select">Mode<select id="mode" class="btn" style="width:100%"><option value="pvp">Player vs Player</option><option value="pvc">Player vs Bot</option></select></label></div></div><div class="control-row"><label class="select">Bot difficulty<select id="difficulty" class="btn" style="width:100%"><option value="easy">Easy (random)</option><option value="hard" selected>Hard (unbeatable)</option></select></label></div><div class="control-row"><label class="select">Your mark<select id="mark" class="btn" style="width:100%"><option value="X">X</option><option value="O">O</option></select></label></div><div class="control-row"><button id="newGame" class="btn primary">Yangi o'yin</button><button id="undo" class="btn ghost small">Undo</button></div><div class="scoreboard"><div class="score"><small>Player X</small><b id="scoreX">0</b></div><div class="score"><small>Draws</small><b id="scoreD">0</b></div><div class="score"><small>Player O</small><b id="scoreO">0</b></div></div><div class="info" style="margin-top:12px"><div id="status">Tanlang va boshlang — o'yinchi navbati: <strong id="turnLabel">X</strong></div></div></div></div><div class="panel board-wrap"><div id="board" class="board" aria-label="Tic Tac Toe board"></div></div></div></div>
+<script>
+const boardEl=document.getElementById('board'),statusEl=document.getElementById('status'),turnLabel=document.getElementById('turnLabel'),scoreX=document.getElementById('scoreX'),scoreO=document.getElementById('scoreO'),scoreD=document.getElementById('scoreD'),newGameBtn=document.getElementById('newGame'),undoBtn=document.getElementById('undo'),modeSelect=document.getElementById('mode'),diffSelect=document.getElementById('difficulty'),markSelect=document.getElementById('mark');
+let board=Array(9).fill(null),turn='X',running=true,scores={X:0,O:0,D:0},history=[];
+const winLines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function createBoard(){boardEl.innerHTML='';for(let i=0;i<9;i++){const cell=document.createElement('div');cell.className='cell';cell.tabIndex=0;cell.dataset.index=i;cell.addEventListener('click',onCellClick);cell.addEventListener('keydown',e=>{if(e.key==='Enter')onCellClick(e)});boardEl.appendChild(cell)}render()}
+function render(){for(let i=0;i<9;i++){const cell=boardEl.children[i];cell.classList.remove('x','o','disabled');cell.innerHTML='';if(board[i]){cell.classList.add(board[i].toLowerCase());const span=document.createElement('span');span.className='mark';span.textContent=board[i];cell.appendChild(span);cell.classList.add('disabled')}};turnLabel.textContent=turn;updateStatus()}
+function updateStatus(){if(!running)return;const winner=checkWinner(board);if(winner){statusEl.innerHTML=`<strong>${winner}</strong> g‘alaba qildi!`;running=false;scores[winner]++;updateScoresUI();return}if(board.every(Boolean)){statusEl.innerHTML=`<strong>Hech kim</strong> (Draw)`;running=false;scores.D++;updateScoresUI();return}statusEl.innerHTML=`O'yinchi navbati: <strong>${turn}</strong>`}
+function updateScoresUI(){scoreX.textContent=scores.X;scoreO.textContent=scores.O;scoreD.textContent=scores.D}
+function onCellClick(e){const idx=Number(e.currentTarget.dataset.index);if(!running||board[idx])return;makeMove(idx,turn);if(modeSelect.value==='pvc'&&running)setTimeout(botMove,160)}
+function makeMove(idx,player){board[idx]=player;history.push({idx,player});render();const winner=checkWinner(board);if(winner){running=false;scores[winner]++;updateScoresUI();return}if(board.every(Boolean)){running=false;scores.D++;updateScoresUI();return}turn=turn==='X'?'O':'X';updateStatus()}
+function checkWinner(b){for(const line of winLines){const [a,b1,c]=line;if(b[a]&&b[a]===b[b1]&&b[a]===b[c])return b[a]}return null}
+function botMove(){if(!running)return;const playerMark=markSelect.value,botMark=playerMark==='X'?'O':'X';if(diffSelect.value==='easy'){const empties=board.map((v,i)=>v?null:i).filter(v=>v!==null);const choice=empties[Math.floor(Math.random()*empties.length)];if(typeof choice==='number')makeMove(choice,botMark);return}const best=minimax(board.slice(),botMark,botMark).index;if(best!==undefined)makeMove(best,botMark)}
+function minimax(newBoard,player,ai){const avail=newBoard.map((v,i)=>v?null:i).filter(v=>v!==null);const winner=checkWinner(newBoard);if(winner){if(winner===ai)return{score:10};else return{score:-10}}if(avail.length===0)return{score:0};const moves=[];for(const i of avail){const move={index:i};newBoard[i]=player;const next=player==='X'?'O':'X';const result=minimax(newBoard,next,ai);move.score=result.score;newBoard[i]=null;moves.push(move)}let bestMove;if(player===ai){let bestScore=-Infinity;for(const m of moves)if(m.score>bestScore){bestScore=m.score;bestMove=m}}else{let bestScore=Infinity;for(const m of moves)if(m.score<bestScore){bestScore=m.score;bestMove=m}}return bestMove}
+newGameBtn.addEventListener('click',()=>startNewGame());undoBtn.addEventListener('click',()=>{if(history.length===0||!running)return;const mode=modeSelect.value;if(mode==='pvc'){const last=history.pop();if(last)board[last.idx]=null;const last2=history.pop();if(last2){board[last2.idx]=null;turn=last2.player}running=true;render()}else{const last=history.pop();if(last){board[last.idx]=null;turn=last.player}running=true;render()}});modeSelect.addEventListener('change',()=>startNewGame());diffSelect.addEventListener('change',()=>startNewGame());markSelect.addEventListener('change',()=>startNewGame());function startNewGame(){board=Array(9).fill(null);history=[];running=true;turn='X';render();if(modeSelect.value==='pvc'){const human=markSelect.value,bot=human==='X'?'O':'X';if(turn===bot)setTimeout(botMove,140)}}
+createBoard();updateScoresUI();
+</script>
+</body>
+</html>
